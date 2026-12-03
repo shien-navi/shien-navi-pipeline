@@ -56,6 +56,11 @@ const INTEGRATE_CONFIG = {
   // ウィズ・ユー妙法寺ロードはサード（2850700291）と電話が共通のため分離する
   // （ユーザー決定 2026-12-03）。
   FORCE_SEPARATE_NAMES: ["妙法寺ロード"],
+  // 掲載から外す事業所番号（統合配信マスタに含めない）。
+  // 2850700291 ウィズ・ユー妙法寺サード: 神戸市が指定取消（2026-06-01通知、
+  // 2026-07-01効力発生、不正の手段による指定）。CSVは2026年3月末時点の
+  // スナップショットのため残っていた（原簿確認 2026-12-04）。
+  EXCLUDE_FACILITY_NOS: ["2850700291"],
 };
 
 // サービス略称 → 正式名称・サービスコード（統合マスタの resource_id に使う）
@@ -168,6 +173,12 @@ function normName_(name) {
   let s = String(name || "");
   SERVICE_MASTER.forEach(sm => { s = s.split(sm.formal).join(""); });
   return s.replace(/[\s　・]/g, "");
+}
+
+/** 掲載除外の事業所番号か（INTEGRATE_CONFIG.EXCLUDE_FACILITY_NOS）。 */
+function isExcluded_(facilityNo) {
+  const list = (INTEGRATE_CONFIG.EXCLUDE_FACILITY_NOS || []).map(normFacilityNo_);
+  return list.indexOf(normFacilityNo_(facilityNo)) >= 0;
 }
 
 function serviceByFormal_(formal) {
@@ -458,8 +469,8 @@ function step2BuildIntegratedMaster() {
   const splitSheet = ss.getSheetByName(INTEGRATE_CONFIG.SHEETS.SPLIT);
   if (!odSheet || !splitSheet) throw new Error("先に Step 0 / Step 1 を実行してください。");
 
-  const od = readSheetObjects_(odSheet).rows.filter(r => String(r["事業所番号"] || ""));
-  const survey = readSheetObjects_(splitSheet).rows.filter(r => String(r["事業所名"] || "").trim());
+  const od = readSheetObjects_(odSheet).rows.filter(r => String(r["事業所番号"] || "") && !isExcluded_(r["事業所番号"]));
+  const survey = readSheetObjects_(splitSheet).rows.filter(r => String(r["事業所名"] || "").trim() && !isExcluded_(r["facility_no"]));
   const enrichMap = loadWamEnrichMap_();
 
   function odExtra_(o) {
