@@ -339,6 +339,7 @@ function deriveWamEnrich_(data) {
     wheelchair: hasWheelchair ? "あり" : "",
     staff: staffTags.join("・"),
     wam_url: String(facility["詳細URL"] || ""),
+    email: String(facility["電子メールアドレス"] || ""),
   };
 }
 
@@ -373,10 +374,10 @@ function buildWamEnrichSheet() {
 
   const rows = Object.keys(byNo).sort().map(no => {
     const e = byNo[no].enrich;
-    return [no, e.tags.join(","), e.transport, e.wheelchair, e.staff, e.wam_url, byNo[no].date];
+    return [no, e.tags.join(","), e.transport, e.wheelchair, e.staff, e.wam_url, e.email, byNo[no].date];
   });
   writeSheet_(getOrCreateSheet_(integSs_(), INTEGRATE_CONFIG.ENRICH_SHEET),
-    ["facility_no", "タグ", "送迎", "車いす対応", "在籍指導員", "wam_url", "取得日"], rows);
+    ["facility_no", "タグ", "送迎", "車いす対応", "在籍指導員", "wam_url", "メール", "取得日"], rows);
   Logger.log("WAM補完: " + rows.length + "事業所（解析 " + parsed + "行 / 失敗 " + failed + "行）");
 }
 
@@ -614,6 +615,7 @@ function step2BuildIntegratedMaster() {
     if (!String(it.row[COL["車いす対応"]] || "").trim() && enr["車いす対応"]) it.row[COL["車いす対応"]] = enr["車いす対応"];
     if (!String(it.row[COL["在籍指導員"]] || "").trim() && enr["在籍指導員"]) it.row[COL["在籍指導員"]] = enr["在籍指導員"];
     if (!String(it.row[COL["wam_url"]] || "").trim() && enr["wam_url"]) it.row[COL["wam_url"]] = enr["wam_url"];
+    if (enr["メール"]) it.email = enr["メール"];
   });
   Logger.log("WAM補完の適用: " + enrichedCount + "件");
 
@@ -630,13 +632,14 @@ function step2BuildIntegratedMaster() {
   });
 
   const headers = MASTER_HEADERS.concat(["service_code", "由来", "突合方法",
-    "事業所URL", "時間帯_平日", "時間帯_土曜", "時間帯_日曜", "時間帯_祝日", "定休日", "定員", "FAX番号"]);
+    "事業所URL", "時間帯_平日", "時間帯_土曜", "時間帯_日曜", "時間帯_祝日", "定休日", "定員", "FAX番号", "メール"]);
   const rows = integrated.map(it => {
     const r = it.row.slice();
     r[MASTER_HEADERS.length] = it.code;
     r[MASTER_HEADERS.length + 1] = it.origin;
     r[MASTER_HEADERS.length + 2] = it.method;
     (it.extra || []).forEach((v, i) => { r[MASTER_HEADERS.length + 3 + i] = v; });
+    r[MASTER_HEADERS.length + 3 + 8] = it.email || "";
     return r;
   });
   writeSheet_(getOrCreateSheet_(ss, INTEGRATE_CONFIG.SHEETS.INTEGRATED), headers, rows);
@@ -680,6 +683,7 @@ function exportIntegratedJson() {
       address: String(r["住所"] || ""),
       phone: String(r["電話番号"] || ""),
       fax: String(r["FAX番号"] || ""),
+      email: String(r["メール"] || ""),
       quick_info: {
         transport: String(r["送迎"] || ""),
         wheelchair: String(r["車いす対応"] || ""),
