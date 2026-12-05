@@ -39,11 +39,11 @@ const INTEGRATE_CONFIG = {
   },
   // 情報公表システムの CSV を取り込んだシート群（rresourcenavi の Drive 内）
   OPENDATA_FILES: [
-    { id: "1F8gFhsSVZ1ywjRDLm7xIz6rxemWGfVsY3WvYrCiV6is", note: "csvdownload063 児童発達支援" },
-    { id: "15MNmLgAObp24pHRfeJQ6XEiiBqzPqOmO6rVnhtHpRRk", note: "csvdownload064 医療型児童発達支援" },
-    { id: "1RGr-K9uIIaQMB5FJ5gDDBkFlHxvx-E86hTKOnOvEBqc", note: "csvdownload065 放課後等デイサービス" },
-    { id: "14EwMl_BtrqaXILS4It1iCgODTeMRFyi0wa_af4iIln0", note: "csvdownload066 居宅訪問型児童発達支援" },
-    { id: "1PWoEPbV7llXGZ5SjSzfsA9tF3xS7bp4Sb21QVhaUjDg", note: "csvdownload067 保育所等訪問支援" },
+    { id: "1BUM8hxEPm0-LiUvABw6dsWvvz-IrwZVgH2yFOrXuza0", note: "csvdownload063 児童発達支援" },
+    { id: "1nHEz8F-vY5vM8hutkRwONrTkSKhAWmEkxLsHwYIZ38k", note: "csvdownload064 医療型児童発達支援" },
+    { id: "1ZtEnGHEWAcOpbHhJTUK15lXykPxa8J9oHmI2KPuiLJ8", note: "csvdownload065 放課後等デイサービス" },
+    { id: "1jL0xd8XdAg_pubyeSfdt9gRQhkeVvWP3bL3CceX_Ms8", note: "csvdownload066 居宅訪問型児童発達支援" },
+    { id: "1JBi86YSXC2K61ZlBEVMQtgOIPyiF-8YyD2FGK8h8onY", note: "csvdownload067 保育所等訪問支援" },
   ],
   TARGET_WARDS: ["神戸市須磨区", "神戸市長田区"],
   OUTPUT_FILE_NAME: "facilities-integrated.json",
