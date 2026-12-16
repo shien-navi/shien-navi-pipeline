@@ -26,3 +26,12 @@
 2. Apps Script を開き、#3 のコード版数、#4 トリガー、#5 プロパティを目視で確認し、この台帳に記録する。
 3. automationLog.gs を追加し、exporter を1回手動実行（T4）して、ログと出力の両方で確認する。
 4. 以後は、この台帳と自動化ログで状態を追う。
+
+## 2026-12-16 Apps Script実地確認とT4（ユーザーの画面確認＋実走）
+
+- プロジェクトは「事業所マスタ接続」（「WAM操作」シート紐づき、作成2026/11/21）。ファイルは wamConnector.gs / exporter.gs / masterIntegrate.gs の3つで、APP_CONFIG は wamConnector.gs にある
+- **GAS側 exporter.gs は旧版だった**（exportFacilitiesJson、旧マスタ列前提）。リポジトリ現行版（2026-12-15 スキーマ2.0.0対応版）へ差し替え完了（2026-12-16、ユーザーが貼り付け・保存、冒頭の版数表記で確認）
+- **トリガーは0個**だった。定期実行の設定自体が入っていないことが、自動化が回らなかった直接の原因。最終実行日時も「-」で実行形跡なし
+- スクリプトプロパティは6つ（EXPORT_FOLDER_ID / MASTER_SS_ID / RAW_SS_ID / SERVICE_DICT_ID / SYNC_SS_ID / TAG_DICT_ID）すべて設定済みで値も入っていた
+- **T4成功（2026-12-16 11:13）**：exportAllFeedsToDrive を手動実行し「出力完了 | フォルダ: test | facilities: 2339件 | tags: 49件」。Drive出力先に facilities.json（11:13:31）・tags.json（11:13:28）・facilities.csv（11:13:33）の3点が当日の日付で生成されたことをDrive側でも確認した
+- 残り：exporter のトリガー設定（頻度はユーザー決定待ち。出力はDriveまでで公開はしない）、wamConnector / masterIntegrate の定期実行はマスタを書き換えるため別途判断、automationLog の呼び出し組み込み（現行版 exporter はまだ logAutomationRun_ を呼んでいない）
