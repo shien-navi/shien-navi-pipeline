@@ -35,3 +35,4 @@
 - スクリプトプロパティは6つ（EXPORT_FOLDER_ID / MASTER_SS_ID / RAW_SS_ID / SERVICE_DICT_ID / SYNC_SS_ID / TAG_DICT_ID）すべて設定済みで値も入っていた
 - **T4成功（2026-12-16 11:13）**：exportAllFeedsToDrive を手動実行し「出力完了 | フォルダ: test | facilities: 2339件 | tags: 49件」。Drive出力先に facilities.json（11:13:31）・tags.json（11:13:28）・facilities.csv（11:13:33）の3点が当日の日付で生成されたことをDrive側でも確認した
 - 残り：exporter のトリガー設定（頻度はユーザー決定待ち。出力はDriveまでで公開はしない）、wamConnector / masterIntegrate の定期実行はマスタを書き換えるため別途判断、automationLog の呼び出し組み込み（現行版 exporter はまだ logAutomationRun_ を呼んでいない）
+- **月次トリガーを設定（2026-12-16、ユーザー決定・設定）**：exportAllFeedsToDrive を毎月2日の午前8時〜9時に実行。トリガー一覧で1件の登録を確認した。初回は2027-01-02で、1月の本運用初回（月次照合）の出力ステップはこれで自動化された。あわせて出力フォルダ名を「test」から「支援ナビ配信出力」へ変更した（IDは不変、プロパティ再設定は不要）
