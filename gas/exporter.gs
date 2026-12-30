@@ -12,6 +12,10 @@
  * - official は official_corporation_no / wam_no / wam_url の3列から組む（top-level の corporation_no とは別）。
  * - source_flags の manual_survey / mymap / wam は 'TRUE' の列から真偽値にする。
  * - 定員など数値として読める値は数値で出す（getValues の型に従う）。
+ * - 工賃3列（平均工賃・賃金（円）／工賃出典／工賃注記、2026-12-20追加）は wage として
+ *   カテゴリ別詳細JSONにだけ出す。完全版 facilities.json・索引・CSVには出さない（工賃は詳細のみ、決定済み）。
+ * - 対象範囲（BH列、2026-12-21追加）は coverage として完全版・索引・カテゴリ別詳細の全出力に出す。
+ *   値があるカードは所在地の区ではなく対象範囲をバッジ表示し、区の絞り込みでは常に表示する。
  */
 
 const EXPORT_PROP_KEY = "EXPORT_FOLDER_ID";
@@ -30,14 +34,27 @@ function exportAllFeedsToDrive() {
 
   const tagsPayload = buildTagsPayload_(tagDictSheet);
   const facilitiesPayload = buildFacilitiesPayload_(masterSheet);
-  const facilitiesCsvText = buildFacilitiesCsv_(facilitiesPayload);
+  // 工賃（wage）はカテゴリ別詳細JSONのみ。完全版・CSVからは外した複製を使う。
+  const fullPayload = JSON.parse(JSON.stringify(facilitiesPayload));
+  fullPayload.facilities.forEach(function(f) { delete f.wage; });
+  const facilitiesCsvText = buildFacilitiesCsv_(fullPayload);
 
   const folder = resolveExportFolder_();
   const stamp = Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyyMMdd_HHmm");
 
   saveTextFile_(folder, "tags.json", JSON.stringify(tagsPayload, null, 2), "application/json");
-  saveTextFile_(folder, "facilities.json", JSON.stringify(facilitiesPayload, null, 2), "application/json");
+  saveTextFile_(folder, "facilities.json", JSON.stringify(fullPayload, null, 2), "application/json");
   saveTextFile_(folder, "facilities.csv", facilitiesCsvText, "text/csv");
+
+  // === v2: 3系統化（索引／カテゴリ別詳細／目次）。完全版は上の facilities.json が担う ===
+  const indexPayload = buildIndexPayload_(facilitiesPayload);
+  saveTextFile_(folder, "index.json", JSON.stringify(indexPayload), "application/json");
+  const detailFiles = buildDetailPayloads_(facilitiesPayload);
+  Object.keys(detailFiles).forEach(function(fn) {
+    saveTextFile_(folder, fn, JSON.stringify(detailFiles[fn]), "application/json");
+  });
+  const catalogPayload = buildCatalog_(facilitiesPayload, indexPayload, detailFiles);
+  saveTextFile_(folder, "catalog.json", JSON.stringify(catalogPayload, null, 2), "application/json");
 
   Logger.log(
     "出力完了 | フォルダ: " + folder.getName() +
@@ -194,6 +211,7 @@ function buildFacilitiesPayload_(masterSheet) {
       subcategory: getStr(r, "subcategory"),
       name: name,
       ward: getStr(r, "区"),
+      coverage: getStr(r, "対象範囲"),
       address: getStr(r, "住所"),
       phone: getStr(r, "電話番号"),
       fax: getStr(r, "FAX番号"),
@@ -204,6 +222,7 @@ function buildFacilitiesPayload_(masterSheet) {
       services: getStr(r, "services") ? getStr(r, "services").split(/\s*\|\s*/).filter(Boolean) : [],
       capacity: capacity,
       hours: hours,
+      hours_text: getStr(r, "営業時間（原文）"),
       closed_days: getStr(r, "定休日"),
       target_note: getStr(r, "target_note"),
       nyusho_note: getStr(r, "nyusho_note"),
@@ -222,6 +241,11 @@ function buildFacilitiesPayload_(masterSheet) {
         staff: getStr(r, "在籍指導員")
       }),
       sns: parseJsonCell_(getStr(r, "sns")),
+      wage: pruneEmpty_({
+        amount: getNum(r, "平均工賃・賃金（円）"),
+        source: getStr(r, "工賃出典"),
+        note: getStr(r, "工賃注記")
+      }),
       related_services: parseJsonCell_(getStr(r, "related_services")),
       geo: geo,
       official: official,
@@ -316,4 +340,105 @@ function saveTextFile_(folder, fileName, content, mimeType) {
   }
   const blob = Utilities.newBlob(content, mimeType, fileName);
   return folder.createFile(blob);
+}
+
+/** ===== v2 追加: 索引（G案）／カテゴリ別詳細／目次 =====
+ * 設計: docs/データ配布と読み込みの設計-全国規模版-2026-12-20.md
+ * 索引は「見る特化」: 紹介抜粋・併設は入れない。タグはサービス種別名と重なるものを除く。
+ */
+function townOf_(address) {
+  if (!address) return "";
+  const s = String(address).replace(/^兵庫県/, "");
+  let m = s.match(/^(.+?区.+?(?:[0-9０-９]+|[一二三四五六七八九十]+)丁目?)/);
+  if (m) return m[1];
+  m = s.match(/^(.+?区[^0-9０-９]+)/);
+  if (m) return m[1];
+  return s.slice(0, 20);
+}
+
+// 索引の検索キーワード: 対象欄・紹介文から対象を表す語だけを抜き出す。
+// 索引は「見る特化」のまま、対象を明記した事業所が検索語で当たるようにする
+// （例: 「精神」「療育」は種別名・事業所名に現れないことが多い）。
+const INDEX_KEYWORDS_ = ["精神", "療育", "知的", "発達", "身体", "難病", "医療的ケア", "重症心身", "強度行動", "高齢", "認知症", "ひきこもり", "不登校"];
+function indexKeywords_(f) {
+  const src = [f.target_note || "", f.message || ""].join(" ");
+  if (!src) return "";
+  return INDEX_KEYWORDS_.filter(function(k) { return src.indexOf(k) >= 0; }).join(" ");
+}
+
+function buildIndexPayload_(facilitiesPayload) {
+  const items = (facilitiesPayload.facilities || []).map(function(f) {
+    const g = f.geo || {};
+    const tags = (f.tags || []).filter(function(t) { return t !== f.service_type; });
+    const o = {
+      id: f.resource_id,
+      name: f.name || "",
+      cat: f.category || "",
+      ward: f.ward || "",
+      type: f.service_type || "",
+      tags: tags,
+      lat: (g.lat !== undefined ? g.lat : null),
+      lng: (g.lng !== undefined ? g.lng : null),
+      phone: f.phone || "",
+      town: townOf_(f.address),
+      fno: f.facility_no || ""
+    };
+    if (f.capacity !== undefined && f.capacity !== null && f.capacity !== "") o.cap = f.capacity;
+    if (f.coverage) o.coverage = f.coverage;
+    if (f.acceptance) o.acc = 1;
+    const kw = indexKeywords_(f);
+    if (kw) o.kw = kw;
+    return o;
+  });
+  return { generated_at: facilitiesPayload.generated_at, count: items.length, items: items };
+}
+
+const DETAIL_FILE_BY_CATEGORY_ = {
+  "障害福祉サービス": "detail-shogai.json",
+  "障害児対象": "detail-jido.json",
+  "介護保険サービス": "detail-kaigo.json",
+  "相談・支援計画作成": "detail-soudan.json",
+  "公的機関・窓口": "detail-kokyokikan.json",
+  "教育": "detail-kyoiku.json",
+  "災害・緊急": "detail-saigai.json",
+  "居場所・交流": "detail-ibasho.json"
+};
+
+function buildDetailPayloads_(facilitiesPayload) {
+  const byCat = {};
+  (facilitiesPayload.facilities || []).forEach(function(f) {
+    const fn = DETAIL_FILE_BY_CATEGORY_[f.category] || "detail-other.json";
+    if (!byCat[fn]) byCat[fn] = { generated_at: facilitiesPayload.generated_at, category: f.category, count: 0, facilities: [] };
+    byCat[fn].facilities.push(f);
+    byCat[fn].count++;
+  });
+  return byCat;
+}
+
+function buildCatalog_(facilitiesPayload, indexPayload, detailFiles) {
+  const facs = facilitiesPayload.facilities || [];
+  const cats = {};
+  facs.forEach(function(f) { cats[f.category] = (cats[f.category] || 0) + 1; });
+  const details = {};
+  Object.keys(detailFiles).forEach(function(fn) {
+    details[fn] = { category: detailFiles[fn].category, count: detailFiles[fn].count };
+  });
+  return {
+    version: facilitiesPayload.generated_at,
+    region: "兵庫県神戸市",
+    bundle: "28-kobe",
+    total: facs.length,
+    categories: cats,
+    counts: {
+      wam: facs.filter(function(f) { return f.official && f.official.wam_url; }).length,
+      email: facs.filter(function(f) { return f.email; }).length,
+      sns: facs.filter(function(f) { return f.sns; }).length,
+      message: facs.filter(function(f) { return f.message; }).length
+    },
+    files: {
+      index: { file: "index.json", count: indexPayload.count },
+      full: { file: "facilities.json", count: facs.length },
+      details: details
+    }
+  };
 }
