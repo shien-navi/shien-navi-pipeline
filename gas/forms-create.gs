@@ -55,7 +55,8 @@ function addCommon(form, cfg) {
   radio(form, '申請の種類', ['新規登録', '掲載内容の変更', '定期更新'], true);
   var no = text(form, '事業所番号（10桁）', true, '公表資料の10桁の番号。分からない場合は、自由記入欄にその旨を書いてください');
   no.setValidation(FormApp.createTextValidation()
-    .requireTextMatchesPattern('^[0-9]{10}$', '10桁の数字で入力してください').build());
+    .setHelpText('10桁の数字で入力してください')
+    .requireTextMatchesPattern('^[0-9]{10}$').build());
   text(form, '事業所名', true);
   check(form, 'サービス種類', cfg.types, true, '運営している種別は全て', true);
   text(form, '担当者名', true, '掲載しません');
