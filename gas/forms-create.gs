@@ -29,7 +29,7 @@ function nvRadio(form, title, choices, required, help) {
 }
 function nvCheck(form, title, choices, required, help, other) {
   var it = form.addCheckboxItem().setTitle(title).setChoiceValues(choices).setRequired(!!required);
-  if (other) it.setShowOtherOption(true);
+  if (other) it.showOtherOption(true);
   if (help) it.setHelpText(help);
   return it;
 }
@@ -298,8 +298,11 @@ function nvEntryMap(form) {
   items.forEach(function (it) {
     var t = it.getType();
     try {
-      if (t === FormApp.ItemType.TEXT || t === FormApp.ItemType.PARAGRAPH_TEXT) {
+      if (t === FormApp.ItemType.TEXT) {
         resp.withItemResponse(it.asTextItem().createResponse('x'));
+        answerable.push(it.getTitle());
+      } else if (t === FormApp.ItemType.PARAGRAPH_TEXT) {
+        resp.withItemResponse(it.asParagraphTextItem().createResponse('x'));
         answerable.push(it.getTitle());
       } else if (t === FormApp.ItemType.MULTIPLE_CHOICE) {
         var mc = it.asMultipleChoiceItem();
