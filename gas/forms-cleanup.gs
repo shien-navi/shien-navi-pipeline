@@ -36,9 +36,14 @@ function nvCloseLegacyForms() {
   ];
   targets.forEach(function (t) {
     var form = FormApp.openById(t[1]);
-    form.setCustomClosedFormMessage(NV_MSG_CLOSED);
     form.setAcceptingResponses(false);
     Logger.log('受付を停止しました: ' + t[0] + ' / isAcceptingResponses = ' + form.isAcceptingResponses());
+    try {
+      form.setCustomClosedFormMessage(NV_MSG_CLOSED);
+      Logger.log('案内文を設定しました: ' + t[0]);
+    } catch (e) {
+      Logger.log('案内文の設定に失敗（受付停止は済んでいます）: ' + t[0] + ' / ' + e.message);
+    }
   });
   Logger.log('完了');
 }
