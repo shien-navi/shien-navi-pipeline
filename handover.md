@@ -9,9 +9,9 @@
 | 正本データ（事業所マスタ） | Googleスプレッドシート「事業所マスタ」（ID: 1ko076IefHiF1Gw8IDWp2c-SdbI7sUOR6ZqIQt-tuNeA） | rresourcenavi@gmail.com |
 | 自動化コード（取得・統合・出力） | GitHub shien-navi/shien-navi-pipeline の `gas/` | shien-navi アカウント |
 | アプリ本体・公開データ | GitHub shien-navi/shien-navi の `proto/`、GitHub Pages で公開 | 同上 |
-| ノウハウ・手順 | アプリ側 knowhow.md（§1〜§15）、パイプライン側 automation-status.md / code_artifact.md、本書 | 同上 |
+| ノウハウ・手順 | アプリ側 knowhow.md（§1〜§34）、パイプライン側 automation-status.md / code_artifact.md、本書 | 同上 |
 | データの控え | パイプライン側 `backup/` の事業所マスタ形式CSV（定期的に差し替える） | 同上 |
-| 入力フォーム | Googleフォーム（フォーム1公開済み、フォーム2は下書き） | rresourcenavi@gmail.com |
+| 入力フォーム | Googleフォーム（系別8本＋番号起点の入口、2026-12-31公開） | rresourcenavi@gmail.com |
 
 ## 2. Apps Script の設定（引き継ぎ時に再設定が要るもの）
 
