@@ -359,11 +359,14 @@ function townOf_(address) {
 // 索引の検索キーワード: 対象欄・紹介文から対象を表す語だけを抜き出す。
 // 索引は「見る特化」のまま、対象を明記した事業所が検索語で当たるようにする
 // （例: 「精神」「療育」は種別名・事業所名に現れないことが多い）。
+// あわせて法人名もそのまま入れる（法人名での検索に当てるため。2027-01-02追加）。
 const INDEX_KEYWORDS_ = ["精神", "療育", "知的", "発達", "身体", "難病", "医療的ケア", "重症心身", "強度行動", "高齢", "認知症", "ひきこもり", "不登校"];
 function indexKeywords_(f) {
   const src = [f.target_note || "", f.message || ""].join(" ");
-  if (!src) return "";
-  return INDEX_KEYWORDS_.filter(function(k) { return src.indexOf(k) >= 0; }).join(" ");
+  const words = INDEX_KEYWORDS_.filter(function(k) { return src.indexOf(k) >= 0; });
+  const corp = (f.corporation_name || "").replace(/\s+/g, " ").trim();
+  if (corp && words.indexOf(corp) < 0) words.push(corp);
+  return words.join(" ");
 }
 
 function buildIndexPayload_(facilitiesPayload) {
